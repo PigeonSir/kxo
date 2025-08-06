@@ -14,6 +14,10 @@
 #define XO_DEVICE_FILE "/dev/kxo"
 #define XO_DEVICE_ATTR_FILE "/sys/class/kxo/kxo/kxo_state"
 
+char table[MAX_GAME][N_GRIDS];
+int fds[MAX_GAME];
+unsigned int display_id = 0;
+
 static bool status_check(void)
 {
     FILE *fp = fopen(XO_STATUS_FILE, "r");
@@ -77,13 +81,16 @@ static void listen_keyboard_handler(void)
             write(attr_fd, buf, 6);
             printf("\n\nStopping the kernel space tic-tac-toe game...\n");
             break;
+        case 60: /* < */
+            display_id = (display_id == 0) ? MAX_GAME - 1 : display_id - 1;
+            break;
+        case 62: /* > */
+            display_id = (display_id + 1) % MAX_GAME;
+            break;
         }
     }
     close(attr_fd);
 }
-
-char table[MAX_GAME][N_GRIDS];
-int fds[MAX_GAME];
 
 /* Draw the board into draw_buffer */
 static int draw_board(int id, unsigned short data)
@@ -104,6 +111,9 @@ static int draw_board(int id, unsigned short data)
     }
 
     table[id][move] = turn;
+
+    if (id != display_id)
+        return 0;
 
     int k = 0;
     for (int row = 0; row < BOARD_SIZE; row++) {
