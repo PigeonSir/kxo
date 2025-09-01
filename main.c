@@ -32,6 +32,9 @@ MODULE_DESCRIPTION("In-kernel Tic-Tac-Toe game engine");
 
 static int delay = 500; /* time (in ms) to generate an event */
 
+static int step_count = 0;
+static int max_step = 100;
+
 /* Declare kernel module attribute for sysfs */
 
 struct kxo_attr {
@@ -170,6 +173,7 @@ static void ai_work_func(struct work_struct *w)
     nsecs = (s64) ktime_to_ns(ktime_sub(tv_end, tv_start));
     pr_info("kxo: [CPU#%d game#%d turn#%c] %s completed in %llu usec\n", cpu,
             cur->id, cur->turn, __func__, (unsigned long long) nsecs >> 10);
+
     put_cpu();
 }
 
@@ -232,7 +236,7 @@ static void timer_handler(struct timer_list *__timer)
      */
     WARN_ON_ONCE(!in_softirq());
 
-    /* Disable interrupts for this CPU to simulate real interrupt context */
+    /* Disable iterrupts for this CPU to simulate real interrupt context */
     local_irq_disable();
     for (int i = 0; i < MAX_GAME; i++) {
         tv_start = ktime_get();
@@ -282,6 +286,10 @@ static ssize_t kxo_read(struct file *file,
                         size_t count,
                         loff_t *ppos)
 {
+    if (step_count >= max_step) {
+        pr_info("GET 10 STEPS !!!!!!!!!!");
+        return 0;
+    }
     int minor = MINOR(file_inode(file)->i_rdev);
     struct kxo_task *cur = &game_list[minor];
 
@@ -308,7 +316,7 @@ static ssize_t kxo_read(struct file *file,
         }
         ret = wait_event_interruptible(cur->rx_wait, kfifo_len(&cur->rx_fifo));
     } while (ret == 0);
-
+    ++step_count;
     pr_debug("kxo: %s: out %u/%u bytes\n", __func__, read,
              kfifo_len(&cur->rx_fifo));
 

@@ -81,12 +81,6 @@ static void listen_keyboard_handler(void)
             write(attr_fd, buf, 6);
             printf("\n\nStopping the kernel space tic-tac-toe game...\n");
             break;
-        case 60: /* < */
-            display_id = (display_id == 0) ? MAX_GAME - 1 : display_id - 1;
-            break;
-        case 62: /* > */
-            display_id = (display_id + 1) % MAX_GAME;
-            break;
         }
     }
     close(attr_fd);
@@ -186,8 +180,10 @@ int main(int argc, char *argv[])
                     ssize_t n = read(fds[i], buf, 2);
                     if (n < 0)
                         perror("read");
-                    if (n == 0)
+                    if (n == 0) {
+                        end_attr = true;
                         continue;
+                    }
                     unsigned short data =
                         buf[0] | ((unsigned short) buf[1] << 8);
                     draw_board(i, data);
